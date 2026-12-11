@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>freeOS</title>
+<style>
+:root{--bg:#0d0d0e;--win:#171718;--tb:#212123;--card:#222224;--in:#101011;--line:#333336;--tx:#e6e6e7;--mut:#8b8b8f;--ac:#d9d9db;--bad:#c4665f}
+*{box-sizing:border-box;scrollbar-color:#444 transparent;scrollbar-width:thin}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;overflow:hidden;font:13px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+#ws{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(#2b2b2e 1px,transparent 1px);background-size:26px 26px}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.win{position:absolute;display:flex;flex-direction:column;min-width:240px;min-height:120px;resize:both;overflow:hidden;background:var(--win);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.55);cursor:auto}
+.tb{display:flex;justify-content:space-between;align-items:center;padding:5px 6px 5px 12px;background:var(--tb);color:var(--mut);font-size:12px;cursor:grab;user-select:none;touch-action:none}
+.tb button{border:0;background:none;padding:0 6px;font-size:16px;line-height:1}
+.b{flex:1;overflow:auto;padding:12px}
+button,input,textarea{font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+button{cursor:pointer;background:var(--card)}
+button:hover{border-color:#777}
+button.x:hover,.tb button:hover{border-color:var(--bad);color:var(--bad)}
+button.go{background:var(--ac);color:#111;border-color:var(--ac);font-weight:600}
+:focus-visible{outline:2px solid #aaa;outline-offset:1px}
+textarea{width:100%;min-height:56px;resize:vertical}
+label{display:block;margin-bottom:8px;color:var(--mut);font-size:11px}
+label input,label textarea{display:block;width:100%;margin-top:3px;font-size:13px}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.card.row{margin-bottom:6px}
+.cur{border-color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+.mut{color:var(--mut)}
+pre{white-space:pre-wrap;margin:0 0 6px}
+#top{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99999}
+#name{width:min(360px,70vw);text-align:center;border-radius:20px;padding:8px 16px;background:#161617;font-size:14px}
+#rail{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:99999}
+#rail button{width:42px;height:42px;font-size:19px;border-radius:8px;background:#1a1a1b}
+#menu{position:fixed;right:70px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--win);border:1px solid var(--line);border-radius:8px;z-index:99999}
+#menu button{text-align:left;border:0;background:none;min-width:170px}
+#menu button:hover{background:var(--card)}
+#menu span{display:inline-block;width:18px;color:var(--ac)}
+#dock{position:fixed;left:16px;bottom:16px;display:flex;gap:6px;align-items:center;z-index:99999}
+#st{color:var(--mut);font-size:12px;margin-left:6px}
+.nm{background:transparent;border:1px solid transparent;width:62%;font-size:12px;padding:3px 6px}.nm:hover,.nm:focus{border-color:var(--line)}
+select{font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--line);border-radius:4px;padding:5px 8px;width:100%;margin-top:3px}
+.th{width:100%;height:110px;object-fit:cover;border-radius:3px;cursor:zoom-in;margin-bottom:6px;display:block}
+.map{position:relative;line-height:0;cursor:crosshair}.map img{width:100%;display:block;user-select:none}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;cursor:pointer;touch-action:none}
+.pin i{width:16px;height:16px;border-radius:50%;background:#e6e6e7;border:2px solid #111;box-shadow:0 0 0 1px #888}
+.pin.lk i{border-radius:3px}.pin.sel i{background:#fff;box-shadow:0 0 0 3px #aaa}
+.pin span{font-size:11px;line-height:1.1;background:rgba(0,0,0,.75);padding:2px 5px;border-radius:3px;white-space:nowrap}.pin span:empty{display:none}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:999999;cursor:zoom-out}#lb img{max-width:94vw;max-height:94vh}
+.pin i{width:22px;height:22px;display:grid;place-items:center;font:normal 12px/1 system-ui;color:#111}
+.cmt{border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin-bottom:6px;font-size:12px;line-height:1.4}.cmt button{float:right;padding:0 6px}
+.pop{position:absolute;z-index:6;width:250px;max-height:300px;overflow:auto;background:var(--win);border:1px solid #6a6a6e;border-radius:6px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.65);line-height:1.4;font-size:12px;cursor:default;text-align:left}
+.bg{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.bf{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.fw,.ab,.bf .ck{grid-column:1/-1}
+.ab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}.ab input{padding:4px 2px;text-align:center}.ab small{text-align:center}
+label small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.ck{display:flex;align-items:center;gap:6px;color:var(--tx);font-size:12px;margin-bottom:8px}.ck input{width:auto;display:inline-block;margin:0}
+.bdg{color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+.nb{display:flex;align-items:center;justify-content:center;min-height:110px;border-style:dashed;cursor:pointer;color:var(--mut)}
+.nb .opts{display:none;gap:8px}.nb:hover .opts,.nb:focus-within .opts{display:flex}.nb:hover .lbl,.nb:focus-within .lbl{display:none}
+#fv{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:999999;display:flex;flex-direction:column}
+#fvbar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#121213;border-bottom:1px solid var(--line);font-size:12px}
+#fvbox{position:relative;margin:auto;line-height:0}#fvimg{display:block;max-width:96vw;max-height:calc(100vh - 80px)}#fvfog{position:absolute;inset:0}
+.fg{position:absolute;background:#0e0e10;box-shadow:0 0 22px 8px #0e0e10;border-radius:4px;opacity:1;transition:opacity 3s ease;cursor:pointer}
+.fg.gone{opacity:0;pointer-events:none}.fg.ed{opacity:.6;outline:1px dashed #fff;cursor:move;touch-action:none}.fg.gone.ed{opacity:.18;pointer-events:auto}
+.fx{position:absolute;top:2px;right:6px;color:#fff;font:700 18px/1 system-ui;cursor:pointer}.fr{position:absolute;right:0;bottom:0;width:16px;height:16px;background:#fff;cursor:nwse-resize}
+.on{border-color:#fff;background:#3a3a3e}
+.lt{margin-top:8px;line-height:1.5}.lt b{display:block;color:var(--mut);font-weight:400;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.sb{background:#1d1d1f;border:1px solid var(--line);border-radius:4px;padding:12px;line-height:1.45}.sb h3{margin:0}.sb h4{margin:12px 0 4px;border-bottom:1px solid var(--line);font-weight:600}.sb hr{border:0;border-top:1px solid var(--line);margin:8px 0}.sb p{margin:0}
+.tx{white-space:pre-wrap;margin-bottom:8px}.v{display:block;text-align:center;color:var(--tx);font-size:12px;margin-top:3px}
+.pl{display:flex;justify-content:space-between;width:100%;text-align:left;margin-bottom:6px}
+</style></head><body>
+<div id="ws"><div id="world"></div></div>
+<div id="top"><input id="name" aria-label="Campaign name" oninput="S.name=this.value;touch()"></div>
+<div id="rail"><button title="Add or open a block" onclick="const m=$('#menu');m.hidden=!m.hidden;menu()">⊞</button><button title="Zoom in" onclick="zoom(1.2)">+</button><button title="Zoom out" onclick="zoom(1/1.2)">−</button><button title="Reset view" onclick="S.ws.x=S.ws.y=0;S.ws.z=1;view();touch()">⌂</button></div>
+<div id="menu" hidden></div><div id="lb" hidden onclick="this.hidden=true"><img alt=""></div><div id="fv" hidden><div id="fvbar"><button class="go" id="fvedit" onclick="fvEdit()">Edit fog</button><button onclick="fvAdd()">Add fog</button><button onclick="fvReset()">Reset fog</button><span class="mut" id="fvhint"></span><button onclick="$('#fv').hidden=true" style="margin-left:auto">Close</button></div><div id="fvbox"><img id="fvimg" alt=""><div id="fvfog"></div></div></div><input type="file" id="img" hidden>
+<div id="dock"><button onclick="newC()">New</button><button onclick="$('#file').click()">Open…</button><button class="go" onclick="save()">Save</button><span id="st"></span>
+<input type="file" id="file" accept=".freeos,application/json" hidden onchange="load(this.files[0]);this.value=''"></div>
+<script>
+const KEY='freeos-autosave',$=s=>document.querySelector(s);
+const N=[['party','Party tracker'],['init','Initiative'],['npcs','NPC library'],['beasts','Bestiary'],['places','Locations'],['images','Still images'],['maps','Maps and areas'],['brew','Homebrew'],['loot','Loot generator'],['pre','Pre-built'],['dice','Dice'],['tables','Roll tables'],['cal','Calendar and weather'],['notes','Session notes']],T=Object.fromEntries(N);
+const D={party:[540,340],init:[580,340],npcs:[440,420],beasts:[440,380],places:[400,360],images:[460,380],maps:[560,460],brew:[620,520],loot:[420,440],pre:[520,540],dice:[340,320],tables:[380,360],cal:[340,290],notes:[420,320]};
+const dd=t=>({party:{items:[]},npcs:{items:[]},beasts:{items:[]},places:{items:[]},init:{list:[],round:1,turn:0},dice:{rolls:[]},tables:{items:[]},cal:{day:1,min:480,weather:'Clear skies, 18°C'},notes:{text:''},images:{items:[]},brew:{items:[]},loot:{tier:'low',res:null},pre:{tab:null,sel:null},maps:{img:'',markers:[]}}[t]);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const nw=(t,x,y)=>({id:uid(),t,name:T[t],x,y,w:D[t][0],h:D[t][1],z:1,d:dd(t)});
+const blank=()=>({name:'Untitled campaign',ws:{x:0,y:0,z:1,wins:[['party',40,90],['init',600,90],['cal',40,450],['notes',400,450],['dice',840,450]].map(([t,x,y])=>nw(t,x,y))}});
+let S=blank(),Q={},ADD={},SEL={},Z=1,dirty=false,full=false,pt;
+const W=id=>S.ws.wins.find(w=>w.id==id);
+const C={
+ party:{f:[['name','Name'],['hp','HP','n'],['max','Max HP','n'],['ac','AC','n'],['pp','Passive perception','n'],['lang','Languages'],['notes','Notes','t']]},
+ npcs:{f:[['name','Name'],['role','Role / faction'],['look','Appearance','t'],['quirk','Quirk','t'],['secret','Secret','t'],['hook','Plot hook','t']]},
+ beasts:{f:[['name','Name'],['hp','HP','n'],['ac','AC','n'],['atk','Attacks','t'],['notes','Tactics and notes','t']]},
+ places:{f:[['name','Name'],['kind','Type'],['notes','Notes','t']]}};
+const G={first:['Aldric','Brenna','Corwin','Dessa','Edda','Finnian','Garrick','Hesper','Isolde','Joren','Kestrel','Lysa','Marek','Nyla','Orrin','Petra','Rowan','Sable','Tobin'],last:['Ashdown','Brightwater','Crowe','Dunmere','Everhart','Fenwick','Greymantle','Holloway','Ironside','Larkspur','Marsh','Thorne'],role:['innkeeper','blacksmith','smuggler','priest','guard captain','herbalist','merchant','scholar','noble','thief','bard','hermit'],look:['scar across one eyebrow','mismatched eyes','ink-stained fingers','tall and stooped','missing two fingers','long silver braid','weathered tattoos','smells of woodsmoke'],quirk:['hums when nervous','avoids eye contact','collects odd buttons','speaks in proverbs','laughs too loudly','counts everything aloud','never sits with their back to a door'],secret:['owes a dangerous guild','is a noble in hiding','knows where a lost relic lies','is an informant','fears someone from their past','forged their credentials'],hook:['needs a package delivered quietly','has a missing sibling','pays well for rumours','wants someone followed','holds half a treasure map','is being blackmailed']};
+const R=n=>Math.floor(Math.random()*n)+1,pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- saving system ---- */
+function fix(){const o=S;if(!S.ws||!Array.isArray(S.ws.wins))S.ws=blank().ws;
+ S.ws.wins.forEach(w=>{w.t=w.t||w.id;if(!T[w.t])return;w.name=w.name||T[w.t];
+  if(!w.d){const L={party:{items:o.party},npcs:{items:o.npcs},beasts:{items:o.beasts},places:{items:o.places},init:o.init,dice:{rolls:o.rolls},tables:{items:o.tables},cal:o.cal,notes:{text:o.notes}}[w.t];
+   w.d=L&&Object.values(L).every(v=>v!==undefined)?L:dd(w.t)}});
+ S.ws.wins=S.ws.wins.filter(w=>T[w.t]);['party','npcs','beasts','places','init','cal','notes','tables','rolls'].forEach(k=>delete S[k])}
+function sync(){S.ws.wins.forEach(w=>{const e=$('#w-'+w.id);if(e){w.w=e.offsetWidth;w.h=e.offsetHeight}})}
+let _db;const db=()=>_db||(_db=new Promise((ok,no)=>{const r=indexedDB.open('freeos',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+const dbGet=k=>db().then(d=>new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+const dbSet=(k,v)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)}));
+function persist(){clearTimeout(pt);pt=setTimeout(()=>{sync();dbSet(KEY,S).then(()=>{full=false;try{localStorage.removeItem(KEY)}catch(e){}status()}).catch(()=>{full=true;status()})},400)}
+function status(){$('#st').textContent=dirty?(full?'Unsaved. Browser autosave failed, so press Save':'Unsaved changes (autosaved in this browser)'):'Saved to file'}
+function touch(){dirty=true;persist();status()}
+function save(){sync();
+ const b=new Blob([JSON.stringify({app:'freeOS',version:3,saved:new Date().toISOString(),data:S})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);
+ a.download=(S.name||'campaign').replace(/[^\w\- ]+/g,'').trim()+'.freeos';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);dirty=false;status()}
+function use(d){S=Object.assign(blank(),d);fix();Q={};ADD={};SEL={};persist();build()}
+function load(f){
+ if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const j=JSON.parse(r.result);if(j.app!=='freeOS'||typeof j.data!=='object')throw 0;use(j.data);dirty=false;status()}
+  catch(e){alert('That file is not a freeOS save. Open a file ending in .freeos that was saved from freeOS.')}};
+ r.readAsText(f)}
+function newC(){if(!dirty||confirm('Discard unsaved changes and start a new campaign?')){use(blank());dirty=false;status()}}
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}if(e.key=='Escape'){$('#lb').hidden=true;$('#fv').hidden=true}});
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+addEventListener('pointerup',()=>{if(S.ws.wins.some(w=>{const e=$('#w-'+w.id);return e&&(e.offsetWidth!=w.w||e.offsetHeight!=w.h)}))touch()});
+
+/* ---- workspace: blocks, pan, zoom ---- */
+function view(){const v=S.ws,s=$('#ws');$('#world').style.transform=`translate(${v.x}px,${v.y}px) scale(${v.z})`;s.style.backgroundSize=26*v.z+'px '+26*v.z+'px';s.style.backgroundPosition=v.x+'px '+v.y+'px'}
+function zoom(f,cx=innerWidth/2,cy=innerHeight/2){const v=S.ws,n=Math.min(2,Math.max(.3,v.z*f));v.x=cx-(cx-v.x)*n/v.z;v.y=cy-(cy-v.y)*n/v.z;v.z=n;view();touch()}
+function front(w){w.z=++Z;$('#w-'+w.id).style.zIndex=w.z}
+function track(t,mv){const up=()=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);touch()};t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up)}
+function mk(w){
+ const el=document.createElement('div');el.className='win';el.id='w-'+w.id;
+ el.style.cssText=`left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;z-index:${w.z||1}`;
+ el.innerHTML=`<div class="tb"><input class="nm" aria-label="Block name" value="${esc(w.name)}" oninput="W('${w.id}').name=this.value;touch()"><button aria-label="Close block" onclick="closeW('${w.id}')">×</button></div><div class="b"></div>`;
+ el.addEventListener('pointerdown',()=>front(w));
+ const tb=el.querySelector('.tb');
+ tb.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;const sx=e.clientX,sy=e.clientY,ox=w.x,oy=w.y;tb.setPointerCapture(e.pointerId);
+  track(tb,m=>{w.x=ox+(m.clientX-sx)/S.ws.z;w.y=oy+(m.clientY-sy)/S.ws.z;el.style.left=w.x+'px';el.style.top=w.y+'px'})});
+ $('#world').append(el)}
+function openW(t){const v=S.ws,o=nw(t,0,0);o.x=Math.round((innerWidth/2-v.x)/v.z-o.w/2);o.y=Math.round((innerHeight/2-v.y)/v.z-o.h/2);o.z=++Z;v.wins.push(o);mk(o);render(o.id);$('#menu').hidden=true;touch();return o}
+function closeW(id){const w=W(id);if(JSON.stringify(w.d)!=JSON.stringify(dd(w.t))&&!confirm('Close this block and delete its contents?'))return;S.ws.wins=S.ws.wins.filter(k=>k.id!=id);$('#w-'+id).remove();touch()}
+function menu(){$('#menu').innerHTML=N.map(([k,l])=>`<button onclick="openW('${k}')">+ ${l}</button>`).join('')}
+$('#ws').addEventListener('pointerdown',e=>{$('#menu').hidden=true;if(e.target.closest('.win'))return;const v=S.ws,sx=e.clientX,sy=e.clientY,ox=v.x,oy=v.y,el=e.currentTarget;el.setPointerCapture(e.pointerId);
+ track(el,m=>{v.x=ox+m.clientX-sx;v.y=oy+m.clientY-sy;view()})});
+$('#ws').addEventListener('wheel',e=>{if(e.target.closest('.win')&&!e.ctrlKey)return;e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1,e.clientX,e.clientY)},{passive:false});
+function build(){$('#world').innerHTML='';Z=Math.max(1,...S.ws.wins.map(w=>w.z||1));S.ws.wins.forEach(mk);$('#name').value=S.name;view();render();status()}
+function render(id){S.ws.wins.forEach(w=>{if(id&&w.id!=id)return;const b=$(`#w-${w.id} .b`);if(b)b.innerHTML=body(w)})}
+
+/* ---- collections: party, npcs, bestiary, locations ---- */
+const cards=id=>{const w=W(id),c=C[w.t],q=Q[id];return w.d.items.map((o,i)=>({o,i})).filter(({o})=>!q||JSON.stringify(o).toLowerCase().includes(q)).map(({o,i})=>
+ `<div class="card">${c.f.map(([f,l,t])=>`<label>${l}${t=='t'?`<textarea oninput="W('${id}').d.items[${i}].${f}=this.value;touch()">${esc(o[f])}</textarea>`:`<input ${t=='n'?'type=number':''} value="${esc(o[f])}" oninput="W('${id}').d.items[${i}].${f}=this.value;touch()">`}</label>`).join('')}
+ <div class="row">${w.t=='party'||w.t=='beasts'?`<button onclick="toInit('${id}',${i})">Add to initiative</button>`:''}<button class="x" onclick="del('${id}',${i})">Delete</button></div></div>`).join('')||'<p class="mut">Nothing here yet. Use Add to create the first entry.</p>'};
+const add=(id,o)=>{const w=W(id);w.d.items.unshift(o||Object.fromEntries(C[w.t].f.map(f=>[f[0],''])));touch();render(id)};
+const del=(id,i)=>{if(confirm('Delete this entry?')){W(id).d.items.splice(i,1);touch();render(id)}};
+const genNPC=id=>add(id,{name:pick(G.first)+' '+pick(G.last),role:pick(G.role),look:pick(G.look),quirk:pick(G.quirk),secret:pick(G.secret),hook:pick(G.hook)});
+
+/* ---- dice ---- */
+function roll(e){let tot=0,det=[];const t=e.replace(/\s/g,'').match(/[+-]?[^+-]+/g);if(!t)throw 0;
+ for(const p of t){const s=p[0]=='-'?-1:1,b=p.replace(/^[+-]/,''),m=b.match(/^(\d*)d(\d+)(?:k([hl])(\d+))?$/i);
+  if(m){const n=+m[1]||1,f=+m[2];if(n>100||f<1)throw 0;const r=Array.from({length:n},()=>R(f));let kept=r;
+   if(m[3]){const hi=m[3].toLowerCase()=='h';kept=[...r].sort((a,b)=>hi?b-a:a-b).slice(0,+m[4])}
+   tot+=s*kept.reduce((a,b)=>a+b,0);det.push((s<0?'-':'')+'['+r+']'+(m[3]?' keep ['+kept+']':''))}
+  else if(/^\d+$/.test(b)){tot+=s*b;det.push((s<0?'-':'+')+b)}else throw 0}
+ return{total:tot,detail:det.join(' ')}}
+function doRoll(id,e){try{const r=roll(e),d=W(id).d;d.rolls.unshift(e+' = '+r.total+'   '+r.detail);d.rolls.length=Math.min(d.rolls.length,30);touch();render(id)}
+ catch(x){alert('Use a dice expression such as 2d6+3, 4d6kh3 or 2d20kl1+4.')}}
+
+/* ---- initiative ---- */
+function toInit(id,i){const o=W(id).d.items[i],t=S.ws.wins.find(w=>w.t=='init')||openW('init');t.d.list.push({n:o.name||'Unnamed',i:'',hp:o.hp||'',c:''});touch();render(t.id)}
+function nextTurn(id){const x=W(id).d;if(!x.list.length)return;x.turn++;if(x.turn>=x.list.length){x.turn=0;x.round++}touch();render(id)}
+function rollInit(id){try{W(id).d.list.forEach(o=>o.i=roll($('#ie-'+id).value).total);touch();render(id)}catch(e){alert('Enter a valid dice expression, for example 1d20+2.')}}
+function sortInit(id,s){const x=W(id).d;x.list.sort((a,b)=>s*((b.i||0)-(a.i||0)));x.turn=0;touch();render(id)}
+function hp(id,i,s){const o=W(id).d.list[i];o.hp=(+o.hp||0)+s*(+$('#amt-'+id).value||0);touch();render(id)}
+const initView=w=>{const x=w.d,id=w.id,P=`W('${id}').d`;return `<div class="bar"><span>Round <b>${x.round}</b></span><button class="go" onclick="nextTurn('${id}')">Next turn</button>
+ <input id="ie-${id}" value="1d20" size="7" aria-label="Initiative dice"><button onclick="rollInit('${id}')">Roll all</button><button onclick="sortInit('${id}',1)">Sort high to low</button><button onclick="sortInit('${id}',-1)">Sort low to high</button>
+ <input id="amt-${id}" type="number" value="5" style="width:60px" aria-label="Damage or healing amount"><button onclick="${P}.list.push({n:'',i:'',hp:'',c:''});touch();render('${id}')">Add combatant</button><button class="x" onclick="if(confirm('Clear all combatants?')){Object.assign(${P},{list:[],round:1,turn:0});touch();render('${id}')}">Clear</button></div>`+
+ (x.list.map((o,i)=>`<div class="card row ${i==x.turn?'cur':''}"><input type="number" placeholder="Init" style="width:60px" value="${esc(o.i)}" oninput="${P}.list[${i}].i=this.value;touch()">
+ <input placeholder="Name" style="flex:1;min-width:110px" value="${esc(o.n)}" oninput="${P}.list[${i}].n=this.value;touch()">
+ <span class="mut">HP</span><input type="number" style="width:64px" value="${esc(o.hp)}" oninput="${P}.list[${i}].hp=this.value;touch()">
+ <button class="x" onclick="hp('${id}',${i},-1)">Damage</button><button onclick="hp('${id}',${i},1)">Heal</button>
+ <input placeholder="Conditions" style="width:130px" value="${esc(o.c)}" oninput="${P}.list[${i}].c=this.value;touch()"><button class="x" onclick="${P}.list.splice(${i},1);touch();render('${id}')">Remove</button></div>`).join('')||'<p class="mut">No combatants. Add them here or from a Party or Bestiary block.</p>')};
+
+/* ---- calendar ---- */
+function adv(id,m){const c=W(id).d;c.min+=m;c.day+=Math.floor(c.min/1440);c.min%=1440;touch();render(id)}
+const pad=n=>String(n).padStart(2,'0');
+
+/* ---- images, maps and markers ---- */
+function pickImg(max,multi,cb){const f=$('#img');f.multiple=multi;f.onchange=()=>{[...f.files].forEach(file=>{const nm=file.name.replace(/\.[^.]+$/,''),r=new FileReader();
+ r.onerror=()=>alert('Could not read '+file.name+'.');
+ r.onload=()=>{if(/svg/.test(file.type)||/\.svg$/i.test(file.name)||((/gif/.test(file.type)||/\.gif$/i.test(file.name))&&file.size<3e6))return cb(r.result,nm);
+  const im=new Image();im.onerror=()=>alert(file.name+' could not be opened. Your browser cannot read that format (HEIC and TIFF often fail outside Safari). Convert it to JPG or PNG and try again.');
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const jp=/jpe?g|jfif/i.test(file.type+file.name);cb(c.toDataURL(jp?'image/jpeg':'image/webp',.88),nm)};im.src=r.result};r.readAsDataURL(file)});f.value=''};f.click()}
+const allImgs=()=>S.ws.wins.filter(w=>w.t=='images').flatMap(w=>w.d.items.map(i=>({...i,b:w.name})));
+function showImg(u){if(!findImg(u))return alert('That image was deleted.');FV=u;FE=false;fvRender();$('#fv').hidden=false}
+const addImgs=id=>pickImg(1400,true,(src,cap)=>{W(id).d.items.unshift({u:uid(),src,cap});touch();render(id)});
+const setMap=id=>pickImg(2000,false,src=>{W(id).d.img=src;touch();render(id)});
+function mapClick(e,id){if(!ADD[id]){if(SEL[id]){SEL[id]=null;render(id)}return}const r=$('#m-'+id).getBoundingClientRect(),m={u:uid(),x:+((e.clientX-r.left)/r.width*100).toFixed(1),y:+((e.clientY-r.top)/r.height*100).toFixed(1),name:'',note:'',link:'',map:'',color:'#e6e6e7',icon:'',cm:[]};W(id).d.markers.push(m);SEL[id]=m.u;touch();render(id)}
+function pinDown(e,id,u){const m=W(id).d.markers.find(k=>k.u==u),r=$('#m-'+id).getBoundingClientRect(),el=e.currentTarget;el.setPointerCapture(e.pointerId);
+ const mm=v=>{m.x=Math.min(100,Math.max(0,+((v.clientX-r.left)/r.width*100).toFixed(1)));m.y=Math.min(100,Math.max(0,+((v.clientY-r.top)/r.height*100).toFixed(1)));el.style.left=m.x+'%';el.style.top=m.y+'%'};
+ const up=()=>{el.removeEventListener('pointermove',mm);el.removeEventListener('pointerup',up);SEL[id]=u;touch();render(id)};
+ el.addEventListener('pointermove',mm);el.addEventListener('pointerup',up)}
+const COL=['#e6e6e7','#e5534b','#f0a030','#e6d44a','#57ab5a','#4fa3e0','#a371f7','#f47067'],ICO=['','★','⚑','☠','⌂','⚔','✦','?','!'];
+const MK=(id,u)=>`W('${id}').d.markers.find(k=>k.u=='${u}')`;
+function setMk(id,u,p){Object.assign(W(id).d.markers.find(k=>k.u==u),p);touch();render(id)}
+function addCm(id,u){const i=$('#cm-'+u),k=W(id).d.markers.find(k=>k.u==u);if(!i.value.trim())return;(k.cm=k.cm||[]).unshift({t:new Date().toLocaleString(),x:i.value.trim()});touch();render(id)}
+function goMap(bid){const w=W(bid);if(!w)return alert('That map block was closed.');const v=S.ws;front(w);v.x=innerWidth/2-(w.x+w.w/2)*v.z;v.y=innerHeight/2-(w.y+w.h/2)*v.z;view();touch()}
+const pinEd=(id,m)=>{const L=MK(id,m.u),o=S.ws.wins.filter(w=>w.t=='maps'&&w.id!=id);
+ return `<div class="pop" style="${m.x<55?`left:calc(${m.x}% + 18px)`:`right:calc(${100-m.x}% + 18px)`};${m.y<50?`top:calc(${m.y}% - 12px)`:`bottom:calc(${100-m.y}% - 12px)`}" onclick="event.stopPropagation()"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Marker</b><button aria-label="Close marker popup" onclick="SEL['${id}']=null;render('${id}')">×</button></div><label>Marker name<input value="${esc(m.name)}" oninput="${L}.name=this.value;$('#m-${id} .sel span').textContent=this.value;touch()"></label>
+ <div class="row" style="margin-bottom:8px">${COL.map(c=>`<button aria-label="Color ${c}" onclick="setMk('${id}','${m.u}',{color:'${c}'})" style="width:22px;height:22px;padding:0;border-radius:50%;background:${c};${(m.color||COL[0])==c?'outline:2px solid #fff;':''}"></button>`).join('')}<input type="color" aria-label="Custom color" value="${m.color||COL[0]}" style="width:34px;height:26px;padding:1px" oninput="${L}.color=this.value;$('#m-${id} .sel i').style.background=this.value;touch()"></div>
+ <div class="row" style="margin-bottom:8px">${ICO.map(c=>`<button aria-label="Icon ${c||'dot'}" onclick="setMk('${id}','${m.u}',{icon:'${c}'})" style="min-width:30px;${(m.icon||'')==c?'border-color:#fff;':''}">${c||'●'}</button>`).join('')}</div>
+ <label>Note<textarea oninput="${L}.note=this.value;touch()">${esc(m.note)}</textarea></label>
+ <label>Linked still image<select onchange="${L}.link=this.value;touch();render('${id}')"><option value="">None</option>${allImgs().map(i=>`<option value="${i.u}" ${i.u==m.link?'selected':''}>${esc(i.b)}: ${esc(i.cap||'Untitled')}</option>`).join('')}</select></label>
+ <label>Linked map<select onchange="${L}.map=this.value;touch();render('${id}')"><option value="">None</option>${o.map(w=>`<option value="${w.id}" ${w.id==m.map?'selected':''}>${esc(w.name)}</option>`).join('')}</select></label>
+ <div class="row" style="margin-bottom:8px">${m.link?`<button onclick="showImg('${m.link}')">View linked image</button>`:''}${m.map?`<button onclick="goMap('${m.map}')">Go to linked map</button>`:''}</div>
+ <label>Comments</label><div class="row" style="margin-bottom:6px"><input id="cm-${m.u}" placeholder="Write a comment" style="flex:1;min-width:100px" onkeydown="if(event.key=='Enter')addCm('${id}','${m.u}')"><button onclick="addCm('${id}','${m.u}')">Add</button></div>${(m.cm||[]).map((c,i)=>`<div class="cmt"><button class="x" aria-label="Delete comment" onclick="${L}.cm.splice(${i},1);touch();render('${id}')">×</button><span class="mut">${esc(c.t)}</span><div>${esc(c.x)}</div></div>`).join('')}
+ 
+ <div class="row" style="margin-top:8px"><button class="x" onclick="W('${id}').d.markers=W('${id}').d.markers.filter(k=>k.u!='${m.u}');SEL['${id}']=null;touch();render('${id}')">Delete marker</button></div></div>`};
+
+/* ---- homebrew: items, spells, enemies ---- */
+const AB=['str','dex','con','int','wis','cha'],SCH=['Abjuration','Conjuration','Divination','Enchantment','Evocation','Illusion','Necromancy','Transmutation'],BT=['Item','Armor','Weapon'],MT=['Wondrous item','Potion','Ring','Rod','Scroll','Staff','Wand','Not applicable'],RAR=['Common','Uncommon','Rare','Very rare','Legendary','Artifact','Varies','Unknown'];
+const XP={'0':10,'1/8':25,'1/4':50,'1/2':100,'1':200,'2':450,'3':700,'4':1100,'5':1800,'6':2300,'7':2900,'8':3900,'9':5000,'10':5900,'11':7200,'12':8400,'13':10000,'14':11500,'15':13000,'16':15000,'17':18000,'18':20000,'19':22000,'20':25000,'21':33000,'22':41000,'23':50000,'24':62000,'25':75000,'26':90000,'27':105000,'28':120000,'29':135000,'30':155000};
+const md=v=>{const n=Math.floor(((v===''||isNaN(v)?10:+v)-10)/2);return(n>=0?'+':'')+n};
+const HINT={
+ cr:v=>{v=String(v).trim();if(XP[v]===undefined)return '';const n=v.includes('/')?v.split('/').reduce((a,b)=>a/b):+v;return XP[v].toLocaleString()+' XP, proficiency bonus +'+(2+Math.floor((Math.max(n,1)-1)/4))},
+ hd:v=>{const m=String(v).replace(/\s/g,'').match(/^(\d+)d(\d+)([+-]\d+)?$/i);return m?'Average HP '+Math.floor(m[1]*(+m[2]+1)/2+(+m[3]||0)):'Example: 4d8+8'},
+ rar:v=>({Common:'Suggested max spell level 1, no static bonus',Uncommon:'Suggested max spell level 3, max bonus +1',Rare:'Suggested max spell level 5, max bonus +2','Very rare':'Suggested max spell level 8, max bonus +3',Legendary:'Suggested max spell level 9, max bonus +4'})[v]||''};
+const H={
+ item:{t:'Item',f:[['name','Name','x','w'],['bt','Base type','s',BT],['mt','Magic item type','s',MT],['rar','Rarity','s',RAR],['att','Requires attunement','c'],['attb','Attunement by (for example, a druid)','x'],['chg','Charges and recharge','x','w'],['val','Value','x'],['wt','Weight','x'],['stat','Damage or armor class','x','w'],['prop','Properties','x','w'],['desc','Description','t']]},
+ spell:{t:'Spell',f:[['name','Name','x','w'],['lvl','Level (0 is a cantrip)','n'],['sch','School','s',SCH],['time','Casting time','x'],['rng','Range','x'],['comp','Components (V, S, M)','x'],['dur','Duration','x'],['mat','Material components and cost','x','w'],['conc','Concentration','c'],['rit','Ritual','c'],['cls','Classes','x','w'],['desc','Description','t'],['high','At higher levels','t']]},
+ enemy:{t:'Enemy',f:[['name','Name','x','w'],['kind','Size, type and alignment','x','w'],['ac','Armor class','n'],['acn','Armor type (natural armor, plate...)','x'],['hp','Hit points','n'],['hd','Hit dice','x'],['spd','Speed','x'],['cr','Challenge rating','x'],['','Ability scores','a'],['saves','Saving throws','x','w'],['skills','Skills','x','w'],['dmg','Damage resistances, immunities, vulnerabilities','x','w'],['sen','Senses','x','w'],['lang','Languages','x','w'],['traits','Traits','t'],['acts','Actions','t'],['react','Reactions and legendary actions','t']]}};
+const fld=(id,i,e,f)=>{const [k,l,t,o]=f,P=`W('${id}').d.items[${i}]`,hf=HINT[k],u=`${P}.${k}=this.value`+(hf?`;this.nextElementSibling.textContent=HINT['${k}'](this.value)`:'')+';touch()',v=e[k];
+ if(t=='a')return `<div class="ab">${AB.map(a=>`<label>${a.toUpperCase()}<input type="number" value="${esc(e[a]??10)}" oninput="${P}.${a}=this.value;this.nextElementSibling.textContent=md(this.value);touch()"><small>${md(e[a]??10)}</small></label>`).join('')}</div>`;
+ if(t=='c')return `<label class="ck"><input type="checkbox" ${v?'checked':''} onchange="${P}.${k}=this.checked;touch()"> ${l}</label>`;
+ if(t=='s')return `<label>${l}<select onchange="${u}">${o.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select>${hf?`<small>${hf(v)}</small>`:''}</label>`;
+ if(t=='t')return `<label class="fw">${l}<textarea oninput="${u}">${esc(v)}</textarea></label>`;
+ return `<label class="${o=='w'?'fw':''}">${l}<input ${t=='n'?'type=number':''} value="${esc(v)}" oninput="${u}">${hf?`<small>${hf(v)}</small>`:''}</label>`};
+const brewCard=(id,e,i)=>{const P=`W('${id}').d.items[${i}]`;return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b class="bdg">${H[e.k].t}</b><span class="row">${e.k=='enemy'?`<button onclick="toInit('${id}',${i})">Add to initiative</button>`:''}<button class="x" onclick="del('${id}',${i})">Delete</button></span></div>${e.img?`<img class="th" style="height:150px" alt="${esc(e.name)}" src="${e.img}" onclick="viewSrc('${id}',${i})">`:''}<div class="row" style="margin-bottom:8px"><button onclick="brewImg('${id}',${i})">${e.img?'Replace image':'Add image'}</button>${e.img?`<button class="x" onclick="${P}.img='';touch();render('${id}')">Remove image</button>`:''}</div><div class="bf">${H[e.k].f.map(f=>fld(id,i,e,f)).join('')}</div></div>`};
+const brewList=id=>{const q=Q[id];return `<div class="card nb" tabindex="0"><span class="lbl">+ New homebrew</span><span class="opts">${['item','spell','enemy'].map(k=>`<button class="go" onclick="newBrew('${id}','${k}')">${H[k].t}</button>`).join('')}</span></div>`+W(id).d.items.map((e,i)=>({e,i})).filter(({e})=>!q||JSON.stringify({...e,img:0}).toLowerCase().includes(q)).map(({e,i})=>brewCard(id,e,i)).join('')};
+const brewBody=w=>`<div class="bar"><input placeholder="Search homebrew" aria-label="Search homebrew" style="flex:1;min-width:100px" value="${esc(Q[w.id]||'')}" oninput="Q['${w.id}']=this.value.toLowerCase();$('#l-${w.id}').innerHTML=brewList('${w.id}')"></div><div id="l-${w.id}" class="grid bg">${brewList(w.id)}</div>`;
+function newBrew(id,k){const e={k,img:'',name:''};H[k].f.forEach(f=>{if(f[2]=='a')AB.forEach(a=>e[a]=10);else if(f[2]=='s')e[f[0]]=f[3][0];else if(f[2]=='c')e[f[0]]=false;else e[f[0]]=''});W(id).d.items.unshift(e);touch();render(id)}
+const viewSrc=(id,i)=>{$('#lb img').src=W(id).d.items[i].img;$('#lb').hidden=false};
+function brewImg(id,i){const e=W(id).d.items[i];pickImg(900,false,src=>{e.img=src;touch();render(id)})}
+
+/* ---- fog on still images ---- */
+let FV=null,FE=false;
+const findImg=u=>S.ws.wins.filter(w=>w.t=='images').flatMap(w=>w.d.items).find(i=>i.u==u);
+function fvRender(){const m=findImg(FV);if(!m)return;$('#fvimg').src=m.src;
+ $('#fvfog').innerHTML=(m.fog||[]).map(f=>`<div class="fg ${f.r?'gone':''} ${FE?'ed':''}" data-u="${f.u}" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;height:${f.h}%">${FE?'<b class="fx" aria-label="Remove fog">×</b><i class="fr"></i>':''}</div>`).join('');
+ $('#fvedit').textContent=FE?'Done editing':'Edit fog';$('#fvhint').textContent=FE?'Drag fog to move it, drag the white corner to resize, × removes it':'Click fog to reveal it slowly'}
+const fvEdit=()=>{FE=!FE;fvRender()};
+function fvAdd(){const m=findImg(FV);(m.fog=m.fog||[]).push({u:uid(),x:25,y:25,w:40,h:40,r:false});FE=true;touch();fvRender()}
+function fvReset(){(findImg(FV).fog||[]).forEach(f=>f.r=false);touch();fvRender()}
+$('#fvfog').addEventListener('pointerdown',e=>{const el=e.target.closest('.fg');if(!el)return;const m=findImg(FV),f=m.fog.find(k=>k.u==el.dataset.u),r=$('#fvfog').getBoundingClientRect();
+ if(!FE){if(f.r)return;el.classList.add('gone');f.r=true;touch();return}
+ e.preventDefault();if(e.target.classList.contains('fx')){m.fog=m.fog.filter(k=>k!=f);touch();fvRender();return}
+ const rz=e.target.classList.contains('fr'),sx=e.clientX,sy=e.clientY,o={...f};el.setPointerCapture(e.pointerId);
+ const mv=v=>{const dx=(v.clientX-sx)/r.width*100,dy=(v.clientY-sy)/r.height*100;
+  if(rz){f.w=Math.min(100-o.x,Math.max(4,o.w+dx));f.h=Math.min(100-o.y,Math.max(4,o.h+dy))}else{f.x=Math.min(100-f.w,Math.max(0,o.x+dx));f.y=Math.min(100-f.h,Math.max(0,o.y+dy))}
+  el.style.left=f.x+'%';el.style.top=f.y+'%';el.style.width=f.w+'%';el.style.height=f.h+'%'};
+ const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);touch()};el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up)});
+
+/* ---- loot generator ---- */
+const rr=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
+const LT={low:{gp:[10,150],pot:[0,2],mag:[0,1],gem:[0,2],misc:[0,2]},medium:{gp:[100,1200],pot:[1,3],mag:[0,2],gem:[1,4],misc:[1,3]},high:{gp:[1500,9000],pot:[2,5],mag:[1,3],gem:[2,6],misc:[2,4]}};
+const LP={low:{pot:['Potion of healing','Potion of climbing','Potion of animal friendship','Oil of slipperiness'],mag:['Bag of holding','+1 dagger','Boots of elvenkind','Rope of climbing','Wand of magic missiles'],gv:[10,50]},
+ medium:{pot:['Potion of greater healing','Potion of fire resistance','Potion of water breathing','Potion of invisibility'],mag:['+1 longsword','Cloak of displacement','Ring of protection','Wand of fireballs','Amulet of health'],gv:[100,500]},
+ high:{pot:['Potion of superior healing','Potion of flying','Potion of speed','Potion of invulnerability'],mag:['+3 weapon of your choice','Staff of power','Ring of regeneration','Cloak of invisibility','Robe of the archmagi'],gv:[1000,5000]}};
+const LG=['Azurite','Moonstone','Garnet','Pearl','Jade','Topaz','Opal','Ruby'],LM=['Silver chalice','Ivory comb','Silk pouch of spices','Carved bone dice','Painted miniature','Brass spyglass','Gold signet ring','Jeweled dagger sheath','Bundle of old letters','Silver mirror'];
+const grp=a=>Object.entries(a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{})).map(([k,v])=>v>1?k+' ×'+v:k);
+function rollLoot(id){const d=W(id).d,c=LT[d.tier],P=LP[d.tier],many=(n,f)=>grp(Array.from({length:rr(n)},f));
+ d.res={tier:d.tier,gp:rr(c.gp),pot:many(c.pot,()=>pick(P.pot)),mag:many(c.mag,()=>pick(P.mag)),gem:many(c.gem,()=>pick(LG)+' ('+pick(P.gv)+' gp)'),misc:many(c.misc,()=>pick(LM))};touch();render(id)}
+const lootBody=w=>{const d=w.d,id=w.id,r=d.res,sec=(t,a)=>`<div class="lt"><b>${t}</b>${a.length?a.map(esc).join('<br>'):'<span class="mut">None</span>'}</div>`;
+ return `<div class="bar">${['low','medium','high'].map(k=>`<button class="${d.tier==k?'on':''}" onclick="W('${id}').d.tier='${k}';touch();render('${id}')">${k[0].toUpperCase()+k.slice(1)} loot</button>`).join('')}<button class="go" onclick="rollLoot('${id}')">Roll loot</button></div>`+
+ (r?`<div class="card"><b>${r.tier[0].toUpperCase()+r.tier.slice(1)} loot</b><div class="lt"><b>Gold</b>${r.gp.toLocaleString()} gp</div>${sec('Potions',r.pot)}${sec('Enchanted items',r.mag)}${sec('Gems',r.gem)}${sec('Other treasure',r.misc)}</div>`:'<p class="mut">Pick a loot level, then roll for gold, potions, enchanted items, gems and other treasure.</p>')};
+
+/* ---- pre-built library ---- */
+const PRE={enemy:[
+{name:'Ancient Behemoth',kind:'Gargantuan monstrosity, unaligned',ac:19,acn:'natural armor',hp:558,hd:'36d20 + 180',spd:'80 ft., climb 80 ft.',cr:'24',str:19,dex:14,con:21,int:12,wis:17,cha:7,saves:'Str +11, Dex +9, Con +12',skills:'Athletics +11, Insight +10, Perception +10',dmg:'',sen:'passive Perception 20',lang:'—',
+traits:`Magic Block. If the behemoth fails a saving throw, it can choose to succeed instead. Whenever it uses this ability it takes 6 (1d12) necrotic damage. For every subsequent use of this feature, the amount of necrotic damage is increased by 6 (1d12) necrotic damage. This feature resets after a long rest.
+
+Leap Attack. If the behemoth attacks a creature within 10 feet of it after landing from a jump but before moving, the target takes an extra 28 (8d6) bludgeoning damage.
+
+Quick Jumper. Opportunity attacks against the behemoth while it is airborne have disadvantage. Additionally, the behemoth can take the dash action as a bonus action. The movement of that dash can only be one jump.
+
+Standing Leap. The behemoth’s long jump is up to 60 feet and its high jump is up to 40 feet, with or without a running start.
+
+Tremors. When the behemoth lands after jumping at least 10 feet it causes violent tremors in the ground around it. Each creature within 10 feet of the behemoth must succeed on a DC 19 Dexterity saving throw, taking 15 (6d4) bludgeoning damage on a failed save, or half as much damage on a successful one.`,
+acts:`Multiattack. The behemoth makes two attacks with its claw.
+
+Claw. Melee Weapon Attack: +11 to hit, reach 10 ft., one target. Hit: 31 (6d8 + 4) slashing damage.
+
+Bite. Melee Weapon Attack: +11 to hit, reach 10 ft., one target. Hit: 70 (12d10 + 4) piercing damage.
+
+Ram. Melee Weapon Attack: +11 to hit, reach 10 ft., one target. Hit: 56 (8d12 + 4) bludgeoning damage. If the target is a creature, it must succeed on a DC 19 Strength saving throw or be pushed 40 feet backwards.
+
+Tail. The behemoth spins around striking forth with its tail. Each creature within 10 feet of the behemoth must succeed on a DC 19 Dexterity saving throw, taking 44 (8d10) bludgeoning damage on a failed save, or no damage on a successful one. If the behemoth uses this after jumping 10 feet or more, it can add the leap attack damage to this ability.`,
+react:`Crushing Leap. When a creature the behemoth can see moves within 40 feet of the behemoth, the behemoth can jump beside the creature and make a claw attack against it.`,src:'Source: homebrew, art by ConceptualMachina'},
+{name:'Displacer Beast',kind:'Large monstrosity, lawful evil',ac:13,acn:'natural armor',hp:85,hd:'10d10 + 30',spd:'40 ft.',cr:'3',str:18,dex:15,con:16,int:6,wis:12,cha:8,saves:'',skills:'',dmg:'',sen:'darkvision 60 ft., passive Perception 11',lang:'—',
+traits:`Avoidance. If the displacer beast is subjected to an effect that allows it to make a saving throw to take only half damage, it instead takes no damage if it succeeds on the saving throw, and only half damage if it fails.
+
+Displacement. The displacer beast projects a magical illusion that makes it appear to be standing near its actual location, causing attack rolls against it to have disadvantage. If it is hit by an attack, this trait is disrupted until the end of its next turn. This trait is also disrupted while the displacer beast is incapacitated or has a speed of 0.`,
+acts:`Multiattack. The displacer beast makes two attacks with its tentacles.
+
+Tentacle. Melee Weapon Attack: +6 to hit, reach 10 ft., one target. Hit: 7 (1d6 + 4) bludgeoning damage plus 3 (1d6) piercing damage.`,react:'',src:'Source: Monster Manual'},
+{name:'Mimic',kind:'Medium monstrosity (shapechanger), neutral',ac:12,acn:'natural armor',hp:58,hd:'9d8 + 18',spd:'15 ft.',cr:'2',str:17,dex:12,con:15,int:5,wis:13,cha:8,saves:'',skills:'Stealth +5',dmg:'Damage immunities acid; condition immunities prone',sen:'darkvision 60 ft., passive Perception 11',lang:'—',
+traits:`Shapechanger. The mimic can use its action to polymorph into an object or back into its true, amorphous form. Its statistics are the same in each form. Any equipment it is wearing or carrying isn’t transformed. It reverts to its true form if it dies.
+
+Adhesive (Object Form Only). The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic is also grappled by it (escape DC 13). Ability checks made to escape this grapple have disadvantage.
+
+False Appearance (Object Form Only). While the mimic remains motionless, it is indistinguishable from an ordinary object.
+
+Grappler. The mimic has advantage on attack rolls against any creature grappled by it.`,
+acts:`Pseudopod. Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 7 (1d8 + 3) bludgeoning damage. If the mimic is in object form, the target is subjected to its Adhesive trait.
+
+Bite. Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 7 (1d8 + 3) piercing damage plus 4 (1d8) acid damage.`,react:'',src:'Source: Monster Manual'},
+{name:'Spider Skull',kind:'Tiny undead, neutral evil',ac:13,acn:'',hp:13,hd:'3d4 + 6',spd:'30 ft., climb 30 ft.',cr:'1/2',str:14,dex:16,con:14,int:5,wis:10,cha:4,saves:'',skills:'',dmg:'Damage vulnerabilities bludgeoning; damage immunities poison; condition immunities exhaustion, poisoned',sen:'blindsight 30 ft., darkvision 60 ft., passive Perception 10',lang:'understands Common but can’t speak',
+traits:`Pack Tactics. The skull has advantage on attack rolls against a creature if at least one of the skull’s allies is within 5 feet of the creature and the ally isn’t incapacitated.
+
+Turn Immunity. The skull is immune to effects that turn undead.`,
+acts:`Bite. Melee Weapon Attack: +5 to hit, reach 5 ft., one creature. Hit: 5 (1d4 + 3) piercing damage, and the skull attaches to the target. If the target is Medium or smaller and the skull has advantage on the attack roll, it attaches to the target’s face, and the target is also blinded while the skull is attached in this way. While attached to the target, the skull can attack no other creature except the target but has advantage on its attack rolls. The skull’s speed also becomes 0, and it moves with the target. A creature can detach the skull by making a successful DC 12 Strength check as an action. On its turn, the skull can detach itself from the target by using 5 feet of movement.
+
+Kiss of Undeath (1/Day). If the skull is attached to a creature’s face, it inserts its proboscis into the target’s mouth. The target must succeed on a DC 12 Constitution saving throw or take 10 (3d6) poison damage and become poisoned for one hour.`,react:'',src:''},
+{name:'Armed Skeleton',kind:'Medium undead, neutral evil',ac:13,acn:'natural armor',hp:52,hd:'8d8 + 16',spd:'30 ft.',cr:'3',str:17,dex:12,con:15,int:6,wis:8,cha:6,saves:'',skills:'Athletics +7',dmg:'Damage vulnerabilities bludgeoning; damage immunities poison; condition immunities exhaustion, poisoned',sen:'darkvision 60 ft., passive Perception 9',lang:'understands all languages it knew in life but can’t speak',
+traits:`Armed Advantage. The skeleton has advantage on Strength (Athletics) checks made to grapple. Additionally, when shoving a creature, the skeleton can use an additional arm(s) to shove the target an additional 5 feet for each extra arm used.`,
+acts:`Multiattack. The skeleton makes four melee attacks.
+
+Claw. Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 5 (1d4 + 3) slashing damage.`,
+react:`Parry. The armed skeleton adds 2 to the AC of itself, or any creature being attacked within 5 feet of it. To do so, the armed skeleton must see the attacker and have at least 2 arms.`,src:'Source: homebrew from 5theditionhomebrewing (Tumblr)'}],
+item:[
+{name:'Coinpurse of Abundance',desc:'No matter how many coins are placed inside, this purse always appears empty to the casual observer, deterring potential thieves.'},
+{name:'Gleaming Mirror',desc:'A mirror that automatically enhances the appearance of the person looking into it, making them appear well-rested and attractive.'},
+{name:'Time-Telling Ring',desc:'This ring allows the wearer to tell the time accurately without needing to look at a clock, as it imparts an intuitive sense of time passing.'},
+{name:'Sprightly Shoes',desc:'Wearing these shoes, one can walk longer distances (up to twice normal overland movement) without feeling fatigued.'},
+{name:'Tracker’s Compass',desc:'This compass always points towards the location of place designated by the owner.'},
+{name:'Everwarm Mug',desc:'This ordinary-looking wooden mug magically keeps any beverage placed inside it at the perfect drinking temperature, never getting too cold or too hot.'}
+].map(i=>({bt:'Item',mt:'Wondrous item',rar:'Common',att:false,...i}))};
+const preSec=t=>`<div class="tx">${esc(t).replace(/^([A-Z][^.\n]{1,40}\.)/gm,'<b>$1</b>')}</div>`;
+const preEnemy=e=>`<div class="sb"><h3>${esc(e.name)}</h3><i class="mut">${esc(e.kind)}</i><hr><p><b>Armor Class</b> ${e.ac}${e.acn?' ('+esc(e.acn)+')':''}<br><b>Hit Points</b> ${e.hp} (${esc(e.hd)})<br><b>Speed</b> ${esc(e.spd)}</p><hr><div class="ab">${AB.map(a=>`<label>${a.toUpperCase()}<span class="v">${e[a]} (${md(e[a])})</span></label>`).join('')}</div><hr><p>${[['Saving Throws',e.saves],['Skills',e.skills],['Damage and conditions',e.dmg],['Senses',e.sen],['Languages',e.lang]].filter(x=>x[1]).map(([l,v])=>`<b>${l}</b> ${esc(v)}`).join('<br>')}<br><b>Challenge</b> ${esc(e.cr)} (${HINT.cr(e.cr).replace(/, proficiency.*/,'')})</p><hr>${preSec(e.traits)}${e.acts?'<h4>Actions</h4>'+preSec(e.acts):''}${e.react?'<h4>Reactions</h4>'+preSec(e.react):''}${e.src?`<p class="mut">${esc(e.src)}</p>`:''}</div>`;
+const preItem=e=>`<div class="sb"><h3>${esc(e.name)}</h3><i class="mut">${e.bt}, ${e.mt}, ${e.rar}${e.att?' (requires attunement)':''}</i><hr><div class="tx">${esc(e.desc)}</div></div>`;
+const preList=id=>{const d=W(id).d,q=Q[id];return PRE[d.tab].map((e,i)=>({e,i})).filter(({e})=>!q||e.name.toLowerCase().includes(q)).map(({e,i})=>`<button class="pl" onclick="W('${id}').d.sel=${i};touch();render('${id}')"><b>${esc(e.name)}</b><span class="mut">${d.tab=='enemy'?'CR '+esc(e.cr):e.rar}</span></button>`).join('')||'<p class="mut">No matches.</p>'};
+const preGo=(id,k)=>{const d=W(id).d;d.tab=k;d.sel=null;Q[id]='';touch();render(id)};
+function preInit(id){const e=PRE.enemy[W(id).d.sel],t=S.ws.wins.find(w=>w.t=='init')||openW('init');t.d.list.push({n:e.name,i:'',hp:e.hp,c:''});touch();render(t.id)}
+function preCopy(id){const d=W(id).d,e=PRE[d.tab][d.sel],b=S.ws.wins.find(w=>w.t=='brew')||openW('brew');newBrew(b.id,d.tab);Object.assign(b.d.items[0],JSON.parse(JSON.stringify(e)));touch();render(b.id)}
+const preBody=w=>{const d=w.d,id=w.id,k=d.tab;
+ if(!k)return `<div class="card nb" tabindex="0"><span class="lbl">Pre-built</span><span class="opts"><button class="go" onclick="preGo('${id}','enemy')">Enemies</button><button class="go" onclick="preGo('${id}','item')">Items</button></span></div>`;
+ const e=d.sel!=null?PRE[k][d.sel]:null;
+ if(!e)return `<div class="bar"><button onclick="preGo('${id}',null)">Back</button><b>${k=='enemy'?'Enemies':'Items'}</b><input placeholder="Search" aria-label="Search" style="flex:1;min-width:80px" value="${esc(Q[id]||'')}" oninput="Q['${id}']=this.value.toLowerCase();$('#l-${id}').innerHTML=preList('${id}')"></div><div id="l-${id}">${preList(id)}</div>`;
+ return `<div class="bar"><button onclick="W('${id}').d.sel=null;touch();render('${id}')">Back to list</button>${k=='enemy'?`<button onclick="preInit('${id}')">Add to initiative</button>`:''}<button class="go" onclick="preCopy('${id}')">Copy to Homebrew</button></div>`+(k=='enemy'?preEnemy(e):preItem(e))};
+
+/* ---- block contents ---- */
+function body(w){const t=w.t,id=w.id,d=w.d,P=`W('${id}').d`;
+ if(C[t])return `<div class="bar"><input placeholder="Search" aria-label="Search" style="flex:1;min-width:80px" value="${esc(Q[id]||'')}" oninput="Q['${id}']=this.value.toLowerCase();$('#l-${id}').innerHTML=cards('${id}')"><button class="go" onclick="add('${id}')">Add</button>${t=='npcs'?`<button onclick="genNPC('${id}')">Generate NPC</button>`:''}</div><div id="l-${id}" class="grid">${cards(id)}</div>`;
+ if(t=='init')return initView(w);
+ if(t=='dice')return `<div class="bar"><input id="de-${id}" value="1d20" size="9" aria-label="Dice expression" onkeydown="if(event.key=='Enter')doRoll('${id}',this.value)"><button class="go" onclick="doRoll('${id}',$('#de-${id}').value)">Roll</button>${[4,6,8,10,12,20,100].map(n=>`<button onclick="doRoll('${id}','1d${n}')">d${n}</button>`).join('')}</div><p class="mut">Supports 2d6+3, 4d6kh3 (keep highest) and 2d20kl1+4 (keep lowest).</p>${d.rolls.map(r=>`<pre>${esc(r)}</pre>`).join('')||'<p class="mut">No rolls yet.</p>'}`;
+ if(t=='tables')return `<div class="bar"><button class="go" onclick="${P}.items.unshift({name:'',text:''});touch();render('${id}')">Add table</button></div><div class="grid">${d.items.map((o,i)=>`<div class="card"><label>Name<input value="${esc(o.name)}" oninput="${P}.items[${i}].name=this.value;touch()"></label><label>Entries, one per line<textarea oninput="${P}.items[${i}].text=this.value;touch()">${esc(o.text)}</textarea></label><div class="row"><button class="go" onclick="const l=${P}.items[${i}].text.split('\\n').filter(Boolean);$('#tr${id}-${i}').textContent=l.length?pick(l):'Add some entries first'">Roll</button><button class="x" onclick="${P}.items.splice(${i},1);touch();render('${id}')">Delete</button></div><p id="tr${id}-${i}"></p></div>`).join('')||'<p class="mut">Make a table for wandering monsters, loot or rumours.</p>'}</div>`;
+ if(t=='cal')return `<p style="font-size:22px;margin:0 0 10px">Day ${d.day}, ${pad(Math.floor(d.min/60))}:${pad(d.min%60)}</p><div class="row"><button onclick="adv('${id}',10)">+10 min</button><button onclick="adv('${id}',60)">+1 hour</button><button onclick="adv('${id}',480)">+8 hours</button><button onclick="adv('${id}',1440)">+1 day</button></div><label style="margin-top:14px">Weather<input value="${esc(d.weather)}" oninput="${P}.weather=this.value;touch()"></label><button onclick="${P}.weather=pick(['Clear skies','Overcast','Light rain','Heavy storm','Fog','Strong wind','Snow flurries','Scorching sun'])+', '+(R(35)-2)+'°C';touch();render('${id}')">Generate weather</button>`;
+ if(t=='pre')return preBody(w);
+ if(t=='loot')return lootBody(w);
+ if(t=='brew')return brewBody(w);
+ if(t=='images')return `<div class="bar"><button class="go" onclick="addImgs('${id}')">Add images</button></div><div class="grid">${d.items.map((o,i)=>`<div class="card"><img class="th" alt="${esc(o.cap)}" src="${o.src}" onclick="showImg('${o.u}')"><input aria-label="Caption" placeholder="Caption" style="width:100%;margin-bottom:6px" value="${esc(o.cap)}" oninput="${P}.items[${i}].cap=this.value;touch()"><button class="x" onclick="if(confirm('Delete this image?')){${P}.items.splice(${i},1);touch();render('${id}')}">Delete</button></div>`).join('')||'<p class="mut">Add still images such as portraits, handouts and art. Click one to view it large.</p>'}</div>`;
+ if(t=='maps'){const s=SEL[id],m=d.markers.find(k=>k.u==s);
+  return `<div class="bar"><button class="go" onclick="setMap('${id}')">${d.img?'Replace image':'Add map image'}</button>${d.img?`<button class="${ADD[id]?'go':''}" onclick="ADD['${id}']=!ADD['${id}'];render('${id}')">${ADD[id]?'Done placing':'Place markers'}</button>`:''}</div>`+
+  (d.img?`<div class="map" id="m-${id}" onclick="mapClick(event,'${id}')"><img alt="Map" draggable="false" src="${d.img}">${d.markers.map(k=>`<div class="pin ${k.u==s?'sel':''}" title="${esc(k.note)}" style="left:${k.x}%;top:${k.y}%" onclick="event.stopPropagation()" onpointerdown="pinDown(event,'${id}','${k.u}')"><i style="background:${k.color||'#e6e6e7'}">${k.icon||''}</i><span>${esc(k.name)}${k.link?' ▣':''}${k.map?' ↗':''}</span></div>`).join('')}${m?pinEd(id,m):''}</div>`+(m?'':'<p class="mut">Choose Place markers, then click the map. Click a marker to open its popup. Drag a marker to move it.</p>'):'<p class="mut">Add a map or area image to start placing markers.</p>')}
+ return `<textarea style="height:100%;min-height:120px" aria-label="Session notes" oninput="${P}.text=this.value;touch()">${esc(d.text)}</textarea>`}
+(async()=>{let j=null;try{j=await dbGet(KEY)}catch(e){}if(!j){try{j=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(j&&typeof j==='object'){S=Object.assign(blank(),j);fix();dirty=true;persist()}build()})();
+</script></body></html>
